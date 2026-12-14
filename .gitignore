@@ -1,0 +1,29 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Generated datasets and local OLAP database files
+data/raw/*.csv
+data/parquet/
+data/olap/*.duckdb
+data/olap/*.duckdb.wal
+data/olap/*.tmp/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

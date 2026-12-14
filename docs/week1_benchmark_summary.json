@@ -1,0 +1,166 @@
+{
+  "aws_parquet_ingestion": {
+    "source_format": "aws_cur",
+    "output_dir": "C:\\Users\\si062\\Dropbox\\FinOps flow\\data\\parquet\\aws_cur",
+    "rows_ingested": 500000,
+    "chunks_processed": 5,
+    "file_count": 15,
+    "billing_months": [
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "total_bytes": 18671337,
+    "compression": "zstd",
+    "duration_seconds": 23.9533,
+    "warnings": []
+  },
+  "azure_parquet_ingestion": {
+    "source_format": "azure_billing",
+    "output_dir": "C:\\Users\\si062\\Dropbox\\FinOps flow\\data\\parquet\\azure_billing",
+    "rows_ingested": 500000,
+    "chunks_processed": 5,
+    "file_count": 15,
+    "billing_months": [
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "total_bytes": 18433692,
+    "compression": "zstd",
+    "duration_seconds": 15.6808,
+    "warnings": []
+  },
+  "registered_tables": [
+    "aws_cur_raw",
+    "azure_billing_raw",
+    "unified_billing_staging"
+  ],
+  "warehouse_stats": {
+    "db_path": "C:\\Users\\si062\\Dropbox\\FinOps flow\\data\\olap\\finopsflow.duckdb",
+    "db_size_mb": 44.262,
+    "total_rows": 1000000,
+    "provider_count": 2,
+    "min_usage_date": "2026-09-01",
+    "max_usage_date": "2026-11-29",
+    "total_billed_cost": 18919733.09,
+    "total_effective_cost": 18670441.94
+  },
+  "monthly_provider_spend": [
+    {
+      "billing_month": "2026-09",
+      "provider": "AWS",
+      "line_item_count": 166454,
+      "total_billed_cost": 2773956.39,
+      "total_effective_cost": 2691249.36
+    },
+    {
+      "billing_month": "2026-09",
+      "provider": "Azure",
+      "line_item_count": 167174,
+      "total_billed_cost": 3526223.65,
+      "total_effective_cost": 3526223.65
+    },
+    {
+      "billing_month": "2026-10",
+      "provider": "AWS",
+      "line_item_count": 172362,
+      "total_billed_cost": 2870936.21,
+      "total_effective_cost": 2784996.24
+    },
+    {
+      "billing_month": "2026-10",
+      "provider": "Azure",
+      "line_item_count": 172056,
+      "total_billed_cost": 3659480.54,
+      "total_effective_cost": 3659480.54
+    },
+    {
+      "billing_month": "2026-11",
+      "provider": "AWS",
+      "line_item_count": 161184,
+      "total_billed_cost": 2699993.71,
+      "total_effective_cost": 2619349.58
+    },
+    {
+      "billing_month": "2026-11",
+      "provider": "Azure",
+      "line_item_count": 160770,
+      "total_billed_cost": 3389142.58,
+      "total_effective_cost": 3389142.58
+    }
+  ],
+  "top_services": [
+    {
+      "provider": "AWS",
+      "service_name": "AmazonS3",
+      "service_category": "Storage",
+      "line_item_count": 83526,
+      "total_effective_cost": 4887281.77
+    },
+    {
+      "provider": "Azure",
+      "service_name": "Storage",
+      "service_category": "Blob Storage",
+      "line_item_count": 83442,
+      "total_effective_cost": 4543618.16
+    },
+    {
+      "provider": "Azure",
+      "service_name": "Bandwidth",
+      "service_category": "Data Transfer",
+      "line_item_count": 83628,
+      "total_effective_cost": 2873078.55
+    },
+    {
+      "provider": "AWS",
+      "service_name": "AmazonRedshift",
+      "service_category": "Analytics",
+      "line_item_count": 83400,
+      "total_effective_cost": 2210772.22
+    },
+    {
+      "provider": "Azure",
+      "service_name": "Azure Databricks",
+      "service_category": "All-Purpose Compute",
+      "line_item_count": 83406,
+      "total_effective_cost": 1580377.98
+    },
+    {
+      "provider": "Azure",
+      "service_name": "Azure SQL Database",
+      "service_category": "General Purpose",
+      "line_item_count": 83340,
+      "total_effective_cost": 1005064.2
+    }
+  ],
+  "benchmarks": [
+    {
+      "query_name": "monthly_effective_cost_by_provider",
+      "description": "Monthly SUM(effective_cost) and row counts grouped by billing_month and provider",
+      "iterations": 3,
+      "min_ms": 22.396,
+      "avg_ms": 23.881,
+      "max_ms": 24.675,
+      "result_rows": 6
+    },
+    {
+      "query_name": "provider_service_category_rollup",
+      "description": "Service category cost and usage rollup across multi-cloud billing rows",
+      "iterations": 3,
+      "min_ms": 35.765,
+      "avg_ms": 36.375,
+      "max_ms": 37.156,
+      "result_rows": 12
+    },
+    {
+      "query_name": "environment_region_matrix",
+      "description": "Environment and region cost allocation matrix with resource cardinality",
+      "iterations": 3,
+      "min_ms": 86.988,
+      "avg_ms": 89.519,
+      "max_ms": 92.208,
+      "result_rows": 32
+    }
+  ]
+}
