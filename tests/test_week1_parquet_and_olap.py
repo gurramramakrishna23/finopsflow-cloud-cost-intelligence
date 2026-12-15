@@ -23,7 +23,9 @@ from modules.module_01_data_ingestion import (
 )
 from modules.module_02_olap_warehouse import (
     DuckDBConfig,
+    ExplainAnalyzeReport,
     FinOpsDuckDBWarehouse,
+    PruningVerificationResult,
 )
 from scripts.run_week1_pipeline import run_week1_pipeline
 
@@ -234,3 +236,80 @@ def test_end_to_end_week1_pipeline_smoke(tmp_path: Path) -> None:
     assert loaded["azure_parquet_ingestion"]["rows_ingested"] == 600
     assert len(loaded["benchmarks"]) == 3
     assert "streamlit" not in sys.modules
+
+
+def test_explain_analyze_and_parquet_partition_pruning(tmp_path: Path) -> None:
+    parquet_dir = tmp_path / "parquet"
+    aws_chunks = list(iter_mock_aws_cur_chunks(600, chunk_size=300, seed=31))
+    azure_chunks = list(iter_mock_azure_billing_chunks(600, chunk_size=300, seed=31))
+
+    ingest_chunks_to_parquet(iter(aws_chunks), "aws_cur", parquet_dir / "aws_cur")
+    ingest_chunks_to_parquet(
+        iter(azure_chunks), "azure_billing", parquet_dir / "azure_billing"
+    )
+
+    config = DuckDBConfig(
+        db_path=tmp_path / "olap" / "finopsflow.duckdb",
+        memory_limit="512MB",
+        threads=2,
+    )
+
+    with FinOpsDuckDBWarehouse(config) as warehouse:
+        warehouse.register_parquet_sources(
+            aws_parquet_dir=parquet_dir / "aws_cur",
+            azure_parquet_dir=parquet_dir / "azure_billing",
+        )
+
+        parquet_report = warehouse.explain_analyze(
+            "SELECT COUNT(*) FROM aws_cur_parquet_vw WHERE billing_month = '2026-10';"
+        )
+        assert isinstance(parquet_report, ExplainAnalyzeReport)
+        assert parquet_report.latency_ms >= 0.0
+        assert parquet_report.plan_text != ""
+        assert len(parquet_report.table_scans) == 1
+        assert parquet_report.total_files_available == 6
+        assert parquet_report.total_files_scanned == 2
+        assert parquet_report.table_scans[0].file_filters is not None
+        assert "2026-10" in parquet_report.table_scans[0].file_filters
+        assert parquet_report.to_dict()["total_files_scanned"] == 2
+
+        aws_pruning = warehouse.verify_pruning("aws_cur_parquet_vw", billing_month="2026-10")
+        azure_pruning = warehouse.verify_pruning(
+            "azure_billing_parquet_vw", billing_month="2026-09"
+        )
+        assert isinstance(aws_pruning, PruningVerificationResult)
+        assert aws_pruning.partition_or_row_group_pruned is True
+        assert aws_pruning.files_scanned == 2
+        assert aws_pruning.total_files == 6
+        assert aws_pruning.file_reduction_ratio == pytest.approx(4 / 6, abs=0.001)
+        assert azure_pruning.partition_or_row_group_pruned is True
+        assert azure_pruning.to_dict()["target_name"] == "azure_billing_parquet_vw"
+
+        table_report = warehouse.explain_analyze(
+            "SELECT SUM(effective_cost) FROM unified_billing_staging WHERE billing_month = '2026-10'",
+            include_text=False,
+        )
+        assert table_report.plan_text == ""
+        assert len(table_report.table_scans) == 1
+        assert table_report.table_scans[0].pushdown_filters is not None
+        assert "2026-10" in table_report.table_scans[0].pushdown_filters
+
+
+def test_query_profiler_input_validation(tmp_path: Path) -> None:
+    parquet_dir = tmp_path / "parquet"
+    aws_chunks = list(iter_mock_aws_cur_chunks(100, chunk_size=100, seed=5))
+    ingest_chunks_to_parquet(iter(aws_chunks), "aws_cur", parquet_dir / "aws_cur")
+
+    with FinOpsDuckDBWarehouse(
+        DuckDBConfig(db_path=tmp_path / "olap" / "test.duckdb")
+    ) as warehouse:
+        warehouse.register_parquet_sources(aws_parquet_dir=parquet_dir / "aws_cur")
+
+        with pytest.raises(ValueError, match="cannot be empty"):
+            warehouse.explain_analyze("   ; ")
+
+        with pytest.raises(ValueError, match="Unsupported pruning target"):
+            warehouse.verify_pruning("unknown_table", billing_month="2026-10")
+
+        with pytest.raises(ValueError, match="Invalid billing_month"):
+            warehouse.verify_pruning("aws_cur_parquet_vw", billing_month="2026/10")

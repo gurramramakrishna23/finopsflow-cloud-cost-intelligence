@@ -8,10 +8,24 @@ from .duckdb_engine import (
     DuckDBConfig,
     FinOpsDuckDBWarehouse,
 )
+from .query_profiler import (
+    ExplainAnalyzeReport,
+    PruningVerificationResult,
+    TableScanStats,
+    explain_analyze_query,
+    verify_pruning_for_query,
+    verify_warehouse_pruning,
+)
 
 __all__ = [
     "DEFAULT_DB_PATH",
     "BenchmarkQueryResult",
     "DuckDBConfig",
     "FinOpsDuckDBWarehouse",
+    "TableScanStats",
+    "ExplainAnalyzeReport",
+    "PruningVerificationResult",
+    "explain_analyze_query",
+    "verify_pruning_for_query",
+    "verify_warehouse_pruning",
 ]

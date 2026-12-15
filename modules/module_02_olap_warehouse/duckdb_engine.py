@@ -11,6 +11,13 @@ from typing import Any
 import duckdb
 import pandas as pd
 
+from .query_profiler import (
+    ExplainAnalyzeReport,
+    PruningVerificationResult,
+    explain_analyze_query,
+    verify_warehouse_pruning,
+)
+
 DEFAULT_DB_PATH: Path = Path("data") / "olap" / "finopsflow.duckdb"
 
 
@@ -370,3 +377,25 @@ class FinOpsDuckDBWarehouse:
                 )
             )
         return results
+
+    def explain_analyze(
+        self,
+        sql: str,
+        *,
+        include_text: bool = True,
+    ) -> ExplainAnalyzeReport:
+        """Profile a SQL query via EXPLAIN (ANALYZE, FORMAT JSON) and parse scan stats."""
+        return explain_analyze_query(self._conn, sql, include_text=include_text)
+
+    def verify_pruning(
+        self,
+        target: str = "aws_cur_parquet_vw",
+        *,
+        billing_month: str,
+    ) -> PruningVerificationResult:
+        """Verify Hive-partition or row-group pruning for a warehouse view or table."""
+        return verify_warehouse_pruning(
+            self._conn,
+            target=target,
+            billing_month=billing_month,
+        )
