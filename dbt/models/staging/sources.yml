@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw_finops
+    schema: main
+    description: "DuckDB OLAP raw staging tables ingested from Hive-partitioned Parquet."
+    tables:
+      - name: aws_cur_raw
+        description: "Raw AWS Cost & Usage Report staging table."
+      - name: azure_billing_raw
+        description: "Raw Azure Enterprise/MCA billing staging table."

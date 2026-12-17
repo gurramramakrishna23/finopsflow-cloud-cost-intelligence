@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: stg_aws_cur_focus
+    description: "AWS Cost & Usage Report normalized to FOCUS 1.0 staging schema."
+    columns:
+      - name: charge_id
+        tests:
+          - not_null
+          - unique
+      - name: provider_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["AWS"]
+      - name: billing_account_id
+        tests:
+          - not_null
+      - name: charge_date
+        tests:
+          - not_null
+      - name: service_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Compute", "Storage", "Databases", "Networking", "Analytics", "Other"]
+      - name: billed_cost
+        tests:
+          - not_null
+      - name: effective_cost
+        tests:
+          - not_null
+
+  - name: stg_azure_billing_focus
+    description: "Azure Enterprise/MCA billing normalized to FOCUS 1.0 staging schema."
+    columns:
+      - name: charge_id
+        tests:
+          - not_null
+          - unique
+      - name: provider_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Azure"]
+      - name: billing_account_id
+        tests:
+          - not_null
+      - name: charge_date
+        tests:
+          - not_null
+      - name: service_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Compute", "Storage", "Databases", "Networking", "Analytics", "Other"]
+      - name: billed_cost
+        tests:
+          - not_null
+      - name: effective_cost
+        tests:
+          - not_null

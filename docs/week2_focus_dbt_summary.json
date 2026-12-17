@@ -1,0 +1,447 @@
+{
+  "focus_normalization": {
+    "table_name": "focus_cost_and_usage",
+    "total_rows": 1000000,
+    "aws_rows": 500000,
+    "azure_rows": 500000,
+    "total_billed_cost": 18919733.0873,
+    "total_effective_cost": 18670441.9429,
+    "service_categories": [
+      "Analytics",
+      "Compute",
+      "Databases",
+      "Networking",
+      "Storage"
+    ],
+    "duration_seconds": 2.1981
+  },
+  "cross_cloud_parity": {
+    "is_valid": true,
+    "reconciliation": {
+      "raw_rows": 1000000,
+      "focus_rows": 1000000,
+      "raw_billed_cost": 18919733.0873,
+      "focus_billed_cost": 18919733.0873,
+      "billed_cost_diff": 0.0,
+      "raw_effective_cost": 18670441.9429,
+      "focus_effective_cost": 18670441.9429,
+      "effective_cost_diff": 0.0,
+      "negative_rows": 0,
+      "null_key_rows": 0
+    },
+    "compute_parity": {
+      "providers_verified": [
+        "AWS",
+        "Azure"
+      ],
+      "uniform_service_category": true,
+      "uniform_service_subcategory": true,
+      "uniform_consumed_unit": true,
+      "profiles": [
+        {
+          "provider_name": "AWS",
+          "service_name": "AmazonEC2",
+          "service_category": "Compute",
+          "service_subcategory": "Virtual Machine",
+          "consumed_unit": "Hours",
+          "charge_category": "Usage",
+          "line_items": 83323,
+          "distinct_resources": 500,
+          "total_hours": 1995486.3481,
+          "total_billed_cost": 201175.0762,
+          "total_effective_cost": 195149.2725,
+          "avg_effective_hourly_rate": 0.097795
+        },
+        {
+          "provider_name": "Azure",
+          "service_name": "Virtual Machines",
+          "service_category": "Compute",
+          "service_subcategory": "Virtual Machine",
+          "consumed_unit": "Hours",
+          "charge_category": "Usage",
+          "line_items": 83090,
+          "distinct_resources": 450,
+          "total_hours": 1988458.8019,
+          "total_billed_cost": 375947.7876,
+          "total_effective_cost": 375947.7876,
+          "avg_effective_hourly_rate": 0.189065
+        }
+      ]
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "dbt_run": {
+    "command": "dbt run",
+    "success": true,
+    "duration_seconds": 5.517,
+    "node_count": 5,
+    "nodes": [
+      {
+        "unique_id": "model.finopsflow.stg_aws_cur_focus",
+        "status": "success",
+        "execution_time": 0.2654
+      },
+      {
+        "unique_id": "model.finopsflow.stg_azure_billing_focus",
+        "status": "success",
+        "execution_time": 0.2723
+      },
+      {
+        "unique_id": "model.finopsflow.fct_focus_cost_and_usage",
+        "status": "success",
+        "execution_time": 2.1331
+      },
+      {
+        "unique_id": "model.finopsflow.mart_cross_cloud_compute_parity",
+        "status": "success",
+        "execution_time": 0.2205
+      },
+      {
+        "unique_id": "model.finopsflow.mart_daily_account_service_spend",
+        "status": "success",
+        "execution_time": 0.3425
+      }
+    ]
+  },
+  "dbt_test": {
+    "command": "dbt test",
+    "success": true,
+    "duration_seconds": 3.2537,
+    "node_count": 47,
+    "nodes": [
+      {
+        "unique_id": "test.finopsflow.accepted_values_fct_focus_cost_and_usage_pricing_category__Standard__Committed__Dynamic__Other.c2dd3cb204",
+        "status": "pass",
+        "execution_time": 0.2996
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_fct_focus_cost_and_usage_charge_category__Usage__Purchase__Tax__Credit__Adjustment.6334bbae13",
+        "status": "pass",
+        "execution_time": 0.3075
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_fct_focus_cost_and_usage_provider_name__AWS__Azure__GCP.7d34cff826",
+        "status": "pass",
+        "execution_time": 0.3075
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_fct_focus_cost_and_usage_service_category__Compute__Storage__Databases__Networking__Analytics__Other.14d7ea1513",
+        "status": "pass",
+        "execution_time": 0.3075
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_mart_cross_cloud_compute_parity_consumed_unit__Hours.72d58158b7",
+        "status": "pass",
+        "execution_time": 0.1066
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_mart_cross_cloud_compute_parity_provider_name__AWS__Azure.b3dd095e71",
+        "status": "pass",
+        "execution_time": 0.1097
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_mart_cross_cloud_compute_parity_service_category__Compute.6092b61517",
+        "status": "pass",
+        "execution_time": 0.1102
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_stg_aws_cur_focus_provider_name__AWS.7af42bb6da",
+        "status": "pass",
+        "execution_time": 0.1163
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_stg_azure_billing_focus_provider_name__Azure.6bce8b47ad",
+        "status": "pass",
+        "execution_time": 0.159
+      },
+      {
+        "unique_id": "test.finopsflow.assert_compute_unit_parity",
+        "status": "pass",
+        "execution_time": 0.1465
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_stg_aws_cur_focus_service_category__Compute__Storage__Databases__Networking__Analytics__Other.cf701316bd",
+        "status": "pass",
+        "execution_time": 0.177
+      },
+      {
+        "unique_id": "test.finopsflow.accepted_values_stg_azure_billing_focus_service_category__Compute__Storage__Databases__Networking__Analytics__Other.b0b254a3e5",
+        "status": "pass",
+        "execution_time": 0.1783
+      },
+      {
+        "unique_id": "test.finopsflow.assert_non_negative_focus_costs",
+        "status": "pass",
+        "execution_time": 0.1288
+      },
+      {
+        "unique_id": "test.finopsflow.assert_focus_cost_reconciliation",
+        "status": "pass",
+        "execution_time": 0.1398
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_billed_cost.66b92168fe",
+        "status": "pass",
+        "execution_time": 0.1298
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_charge_category.0f33fea0f7",
+        "status": "pass",
+        "execution_time": 0.1207
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_charge_id.c5d8c65290",
+        "status": "pass",
+        "execution_time": 0.1351
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_effective_cost.e43bdd4de2",
+        "status": "pass",
+        "execution_time": 0.1453
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_pricing_category.b494630746",
+        "status": "pass",
+        "execution_time": 0.1442
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_provider_name.b96e72387d",
+        "status": "pass",
+        "execution_time": 0.1413
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_fct_focus_cost_and_usage_service_category.38dd900d1a",
+        "status": "pass",
+        "execution_time": 0.1581
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_cross_cloud_compute_parity_charge_date.9dbab0de9e",
+        "status": "pass",
+        "execution_time": 0.1631
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_cross_cloud_compute_parity_consumed_unit.4801ca2761",
+        "status": "pass",
+        "execution_time": 0.1672
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_cross_cloud_compute_parity_provider_name.8f28446890",
+        "status": "pass",
+        "execution_time": 0.1555
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_cross_cloud_compute_parity_service_category.e61ce4867c",
+        "status": "pass",
+        "execution_time": 0.1781
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_daily_account_service_spend_billing_account_id.bb549d5f17",
+        "status": "pass",
+        "execution_time": 0.1508
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_daily_account_service_spend_charge_date.23b60ce982",
+        "status": "pass",
+        "execution_time": 0.153
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_daily_account_service_spend_service_category.5025b74398",
+        "status": "pass",
+        "execution_time": 0.1533
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_daily_account_service_spend_total_billed_cost.d755597ea8",
+        "status": "pass",
+        "execution_time": 0.1582
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_mart_daily_account_service_spend_total_effective_cost.9a943df6b5",
+        "status": "pass",
+        "execution_time": 0.1539
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_billed_cost.d43d677288",
+        "status": "pass",
+        "execution_time": 0.1819
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_billing_account_id.17002068c2",
+        "status": "pass",
+        "execution_time": 0.1999
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_charge_date.0724ebe6b0",
+        "status": "pass",
+        "execution_time": 0.1693
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_charge_id.3766e5d648",
+        "status": "pass",
+        "execution_time": 0.1328
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_effective_cost.c41d504965",
+        "status": "pass",
+        "execution_time": 0.1142
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_provider_name.262e032809",
+        "status": "pass",
+        "execution_time": 0.1122
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_aws_cur_focus_service_category.2ba3ed3e18",
+        "status": "pass",
+        "execution_time": 0.1164
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_billed_cost.b4c36c1c4b",
+        "status": "pass",
+        "execution_time": 0.1129
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_billing_account_id.6d6e85425d",
+        "status": "pass",
+        "execution_time": 0.0929
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_charge_date.8316bd23c2",
+        "status": "pass",
+        "execution_time": 0.1072
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_charge_id.7a312e4c76",
+        "status": "pass",
+        "execution_time": 0.2116
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_effective_cost.991e07fc69",
+        "status": "pass",
+        "execution_time": 0.2152
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_provider_name.8edc5291b6",
+        "status": "pass",
+        "execution_time": 0.2078
+      },
+      {
+        "unique_id": "test.finopsflow.not_null_stg_azure_billing_focus_service_category.8124cd602b",
+        "status": "pass",
+        "execution_time": 0.1844
+      },
+      {
+        "unique_id": "test.finopsflow.unique_fct_focus_cost_and_usage_charge_id.a44d551f99",
+        "status": "pass",
+        "execution_time": 0.2186
+      },
+      {
+        "unique_id": "test.finopsflow.unique_stg_aws_cur_focus_charge_id.6edec0a43c",
+        "status": "pass",
+        "execution_time": 0.2251
+      },
+      {
+        "unique_id": "test.finopsflow.unique_stg_azure_billing_focus_charge_id.715274423f",
+        "status": "pass",
+        "execution_time": 0.2229
+      }
+    ]
+  },
+  "dbt_marts_summary": {
+    "daily_account_service_spend_rows": 5580,
+    "service_category_breakdown": [
+      {
+        "provider_name": "AWS",
+        "service_category": "Storage",
+        "line_item_count": 83526,
+        "total_billed_cost": 5037361.7086,
+        "total_effective_cost": 4887281.7691,
+        "commitment_discount_savings": 150079.9397
+      },
+      {
+        "provider_name": "Azure",
+        "service_category": "Storage",
+        "line_item_count": 83442,
+        "total_billed_cost": 4543618.1588,
+        "total_effective_cost": 4543618.1588,
+        "commitment_discount_savings": 0.0
+      },
+      {
+        "provider_name": "Azure",
+        "service_category": "Networking",
+        "line_item_count": 83628,
+        "total_billed_cost": 2873078.5548,
+        "total_effective_cost": 2873078.5548,
+        "commitment_discount_savings": 0.0
+      },
+      {
+        "provider_name": "AWS",
+        "service_category": "Analytics",
+        "line_item_count": 83400,
+        "total_billed_cost": 2279173.1932,
+        "total_effective_cost": 2210772.2187,
+        "commitment_discount_savings": 68400.9755
+      },
+      {
+        "provider_name": "Azure",
+        "service_category": "Analytics",
+        "line_item_count": 83406,
+        "total_billed_cost": 1580377.9774,
+        "total_effective_cost": 1580377.9774,
+        "commitment_discount_savings": 0.0
+      },
+      {
+        "provider_name": "Azure",
+        "service_category": "Databases",
+        "line_item_count": 83340,
+        "total_billed_cost": 1005064.204,
+        "total_effective_cost": 1005064.204,
+        "commitment_discount_savings": 0.0
+      },
+      {
+        "provider_name": "Azure",
+        "service_category": "Compute",
+        "line_item_count": 166184,
+        "total_billed_cost": 572707.8772,
+        "total_effective_cost": 572707.8772,
+        "commitment_discount_savings": 0.0
+      },
+      {
+        "provider_name": "AWS",
+        "service_category": "Databases",
+        "line_item_count": 83189,
+        "total_billed_cost": 545491.9393,
+        "total_effective_cost": 529181.578,
+        "commitment_discount_savings": 16310.3596
+      },
+      {
+        "provider_name": "AWS",
+        "service_category": "Compute",
+        "line_item_count": 249885,
+        "total_billed_cost": 482859.4763,
+        "total_effective_cost": 468359.6073,
+        "commitment_discount_savings": 14499.8693
+      }
+    ],
+    "cross_cloud_compute_summary": [
+      {
+        "provider_name": "AWS",
+        "service_name": "AmazonEC2",
+        "service_category": "Compute",
+        "consumed_unit": "Hours",
+        "total_hours": 1995486.3481,
+        "total_effective_cost": 195149.2724,
+        "avg_effective_hourly_rate": 0.097795
+      },
+      {
+        "provider_name": "Azure",
+        "service_name": "Virtual Machines",
+        "service_category": "Compute",
+        "consumed_unit": "Hours",
+        "total_hours": 1988458.8019,
+        "total_effective_cost": 375947.7874,
+        "avg_effective_hourly_rate": 0.189065
+      }
+    ]
+  }
+}

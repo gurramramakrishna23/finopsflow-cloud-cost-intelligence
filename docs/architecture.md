@@ -26,7 +26,24 @@
   - Configures DuckDB session pragmas (`threads`, `memory_limit`, `preserve_insertion_order = false`, `temp_directory`).
   - Exposes external Parquet views (`aws_cur_parquet_vw`, `azure_billing_parquet_vw`) via `read_parquet(..., hive_partitioning = true)`.
   - Materializes sorted columnar staging tables (`aws_cur_raw`, `azure_billing_raw`, `unified_billing_staging`) and the rollup view `monthly_provider_spend_vw`.
-  - Provides analytical helpers (`get_warehouse_stats`, `query_monthly_spend_by_provider`, `query_top_services`, `run_olap_benchmark`).
+  - Provides analytical helpers (`get_warehouse_stats`, `query_monthly_spend_by_provider`, `query_top_services`, `run_olap_benchmark`, `explain_analyze`, `verify_pruning`).
+- **`query_profiler.py`**:
+  - Runs `EXPLAIN (ANALYZE, FORMAT JSON)` query plan inspection and verifies Hive-partition / row-group pruning across Parquet views and materialized DuckDB staging tables.
+
+### Module 03 — FOCUS 1.0 Normalization (`modules/module_03_focus_normalization/`)
+
+- **`focus_schema.py`**:
+  - Defines the canonical FOCUS 1.0 schema contract (`FOCUS_1_0_COLUMNS`), unified service taxonomy (`Compute`, `Storage`, `Databases`, `Networking`, `Analytics`), unit normalization (`Hrs`/`Hours` -> `Hours`), pricing/charge category mappings, and `validate_focus_dataframe`.
+- **`focus_normalizer.py`**:
+  - Normalizes AWS CUR and Azure billing Pandas DataFrames as well as DuckDB warehouse tables (`aws_cur_raw`, `azure_billing_raw`) into the unified `focus_cost_and_usage` table and `focus_daily_account_service_vw`.
+- **`parity_validator.py`**:
+  - Validates exact `BilledCost` / `EffectiveCost` reconciliation against raw staging totals and cross-cloud compute parity between AWS `AmazonEC2` and Azure `Virtual Machines`.
+
+### `dbt` Analytics Layer (`dbt/`)
+
+- **`models/staging/`**: `stg_aws_cur_focus` and `stg_azure_billing_focus` views sharing Jinja taxonomy/unit macros (`macros/focus_mappings.sql`).
+- **`models/marts/`**: Materialized tables `fct_focus_cost_and_usage`, `mart_daily_account_service_spend` (grouped by `Day`, `Account`, `ServiceCategory`), and `mart_cross_cloud_compute_parity`.
+- **`tests/`**: Singular dbt reconciliation, non-negative cost, and cross-cloud compute unit parity assertions plus schema tests.
 
 ---
 
@@ -36,8 +53,8 @@
 flowchart LR
     A["Mock AWS CUR & Azure Billing CSVs"] --> B["Chunked PyArrow Parquet Ingestor (ZSTD, Hive-Partitioned)"]
     B --> C["DuckDB External Parquet Views"]
-    C --> D["Sorted DuckDB Staging Tables (unified_billing_staging)"]
-    D --> E["Week 2: FOCUS 1.0 Normalization & dbt Models"]
+    C --> D["Sorted DuckDB Staging Tables (aws_cur_raw, azure_billing_raw)"]
+    D --> E["Week 2: FOCUS 1.0 Normalization & dbt Marts"]
     E --> F["Week 3: Unit Economics Join (DAU / Revenue Telemetry)"]
     F --> G["Week 4: Isolation Forest Anomaly Detection & Dashboard"]
 ```

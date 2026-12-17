@@ -22,6 +22,12 @@ data/olap/*.tmp/
 *.duckdb
 *.duckdb.wal
 
+# dbt build artifacts
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
 # OS & editor files
 .DS_Store
 Thumbs.db

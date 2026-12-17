@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: fct_focus_cost_and_usage
+    description: "Unified multi-cloud FOCUS 1.0 cost and usage fact table."
+    columns:
+      - name: charge_id
+        tests:
+          - not_null
+          - unique
+      - name: provider_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["AWS", "Azure", "GCP"]
+      - name: charge_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Usage", "Purchase", "Tax", "Credit", "Adjustment"]
+      - name: pricing_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Standard", "Committed", "Dynamic", "Other"]
+      - name: service_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Compute", "Storage", "Databases", "Networking", "Analytics", "Other"]
+      - name: billed_cost
+        tests:
+          - not_null
+      - name: effective_cost
+        tests:
+          - not_null
+
+  - name: mart_daily_account_service_spend
+    description: "Daily FOCUS cost & usage rollup grouped by Day (charge_date), Account (billing_account_id), and ServiceCategory."
+    columns:
+      - name: charge_date
+        tests:
+          - not_null
+      - name: billing_account_id
+        tests:
+          - not_null
+      - name: service_category
+        tests:
+          - not_null
+      - name: total_billed_cost
+        tests:
+          - not_null
+      - name: total_effective_cost
+        tests:
+          - not_null
+
+  - name: mart_cross_cloud_compute_parity
+    description: "Cross-cloud VM compute parity comparison across AWS EC2 and Azure Virtual Machines."
+    columns:
+      - name: charge_date
+        tests:
+          - not_null
+      - name: provider_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["AWS", "Azure"]
+      - name: service_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Compute"]
+      - name: consumed_unit
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Hours"]
