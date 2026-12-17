@@ -27,7 +27,7 @@ from modules.module_02_olap_warehouse import (
     FinOpsDuckDBWarehouse,
     PruningVerificationResult,
 )
-from scripts.run_week1_pipeline import run_week1_pipeline
+from scripts.run_week1_pipeline import compute_storage_metrics, run_week1_pipeline
 
 
 def test_mock_generators_produce_valid_obfuscated_schemas() -> None:
@@ -235,6 +235,13 @@ def test_end_to_end_week1_pipeline_smoke(tmp_path: Path) -> None:
     assert loaded["aws_parquet_ingestion"]["rows_ingested"] == 600
     assert loaded["azure_parquet_ingestion"]["rows_ingested"] == 600
     assert len(loaded["benchmarks"]) == 3
+    assert len(loaded["pruning_verification"]) == 3
+
+    storage = loaded["storage_metrics"]
+    assert storage["summary"]["total_csv_bytes"] > storage["summary"]["total_parquet_bytes"] > 0
+    assert storage["summary"]["duckdb_bytes"] > 0
+    assert storage["total_csv_vs_parquet"]["compression_ratio"] > 1.0
+    assert storage["total_csv_vs_parquet"]["space_savings_pct"] > 0.0
     assert "streamlit" not in sys.modules
 
 
@@ -313,3 +320,37 @@ def test_query_profiler_input_validation(tmp_path: Path) -> None:
 
         with pytest.raises(ValueError, match="Invalid billing_month"):
             warehouse.verify_pruning("aws_cur_parquet_vw", billing_month="2026/10")
+
+
+def test_compute_storage_metrics_and_zero_guards(tmp_path: Path) -> None:
+    aws_csv = tmp_path / "aws.csv"
+    azure_csv = tmp_path / "azure.csv"
+    duckdb_file = tmp_path / "warehouse.duckdb"
+
+    aws_csv.write_bytes(b"a" * 10_000)
+    azure_csv.write_bytes(b"b" * 10_000)
+    duckdb_file.write_bytes(b"c" * 5_000)
+
+    metrics = compute_storage_metrics(
+        aws_csv_path=aws_csv,
+        azure_csv_path=azure_csv,
+        aws_parquet_bytes=2_000,
+        azure_parquet_bytes=2_500,
+        duckdb_path=duckdb_file,
+    )
+    assert metrics["aws_csv_vs_parquet"]["compression_ratio"] == 5.0
+    assert metrics["aws_csv_vs_parquet"]["space_savings_pct"] == 80.0
+    assert metrics["total_csv_vs_parquet"]["compression_ratio"] == pytest.approx(4.444, abs=0.001)
+    assert metrics["total_csv_vs_duckdb"]["compression_ratio"] == 4.0
+    assert metrics["total_csv_vs_duckdb"]["space_savings_pct"] == 75.0
+
+    # Zero-byte or missing files must never fail with ZeroDivisionError
+    missing_metrics = compute_storage_metrics(
+        aws_csv_path=tmp_path / "missing_aws.csv",
+        azure_csv_path=tmp_path / "missing_azure.csv",
+        aws_parquet_bytes=0,
+        azure_parquet_bytes=0,
+        duckdb_path=tmp_path / "missing.duckdb",
+    )
+    assert missing_metrics["total_csv_vs_parquet"]["compression_ratio"] == 0.0
+    assert missing_metrics["total_csv_vs_duckdb"]["space_savings_pct"] == 0.0
