@@ -8,6 +8,14 @@ from typing import Any
 
 import pandas as pd
 
+from .audit_exporter import (
+    DEFAULT_AUDIT_DIR,
+    AuditDatasetType,
+    DataQualityAuditReport,
+    audit_and_export_csv,
+    build_data_quality_audit,
+    export_data_quality_audit,
+)
 from .csv_loader import (
     SUPPORTED_ENCODINGS,
     CSVEmptyError,
@@ -182,4 +190,11 @@ __all__ = [
     "ParquetIngestionReport",
     "ingest_chunks_to_parquet",
     "ingest_csv_to_parquet",
+    # Data-Quality Audit Exporter
+    "DEFAULT_AUDIT_DIR",
+    "AuditDatasetType",
+    "DataQualityAuditReport",
+    "build_data_quality_audit",
+    "export_data_quality_audit",
+    "audit_and_export_csv",
 ]

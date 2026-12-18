@@ -15,6 +15,7 @@ env/
 # Generated datasets and local OLAP database files
 data/raw/*.csv
 data/parquet/
+data/audits/
 data/olap/*.duckdb
 data/olap/*.duckdb.wal
 data/olap/*.tmp/
