@@ -23,6 +23,7 @@ from .focus_schema import (
     map_service_taxonomy,
     normalize_charge_category,
     normalize_consumed_unit,
+    normalize_currency_code,
     normalize_pricing_category,
     normalize_region_name,
     sql_quote,
@@ -56,18 +57,40 @@ class FocusNormalizationReport:
         }
 
 
+_AZURE_TAG_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "env": ("env", "environment"),
+    "project": ("project", "project_id", "application"),
+}
+
+
 def _extract_azure_tag(raw_tags: Any, key: str, default: str = "unassigned") -> str:
-    """Safely extract a tag attribute from an Azure JSON Tags column."""
+    """Safely extract a tag attribute (supporting common casing/aliases) from Azure Tags."""
     if raw_tags is None or pd.isna(raw_tags):
         return default
-    if isinstance(raw_tags, dict):
-        return str(raw_tags.get(key) or default)
-    try:
-        parsed = json.loads(str(raw_tags))
-        if isinstance(parsed, dict):
-            return str(parsed.get(key) or default)
-    except (ValueError, TypeError):
-        pass
+
+    parsed: Any = raw_tags
+    if not isinstance(parsed, dict):
+        text = str(raw_tags).strip()
+        if not text:
+            return default
+        try:
+            parsed = json.loads(text)
+        except (ValueError, TypeError):
+            return default
+
+    if not isinstance(parsed, dict):
+        return default
+
+    lowered_map = {
+        str(k).strip().lower(): v for k, v in parsed.items() if k is not None
+    }
+    candidate_keys = _AZURE_TAG_KEY_ALIASES.get(key.lower(), (key.lower(),))
+    for candidate in candidate_keys:
+        val = lowered_map.get(candidate)
+        if val is not None and not pd.isna(val):
+            cleaned = str(val).strip()
+            if cleaned:
+                return cleaned
     return default
 
 
@@ -168,7 +191,7 @@ def normalize_aws_cur_df_to_focus(df: pd.DataFrame) -> pd.DataFrame:
                 "float64"
             ),
             "EffectiveCost": pd.to_numeric(blended_series, errors="raise").astype("float64"),
-            "BillingCurrency": df["lineItem/CurrencyCode"].astype(str),
+            "BillingCurrency": df["lineItem/CurrencyCode"].map(normalize_currency_code),
             "Environment": env_series.fillna("unassigned").astype(str),
             "ProjectId": proj_series.fillna("unassigned").astype(str),
             "Tags": tags_col,
@@ -249,7 +272,7 @@ def normalize_azure_billing_df_to_focus(df: pd.DataFrame) -> pd.DataFrame:
             "EffectiveCost": pd.to_numeric(df["CostInBillingCurrency"], errors="raise").astype(
                 "float64"
             ),
-            "BillingCurrency": df["BillingCurrency"].astype(str),
+            "BillingCurrency": df["BillingCurrency"].map(normalize_currency_code),
             "Environment": tags_series.map(lambda raw: _extract_azure_tag(raw, "env")),
             "ProjectId": tags_series.map(lambda raw: _extract_azure_tag(raw, "project")),
             "Tags": tags_series.fillna("{}").astype(str),
@@ -316,7 +339,7 @@ def build_aws_focus_select_sql(source_table: str = "aws_cur_raw") -> str:
         ({unit_sql}) AS ConsumedUnit,
         CAST("lineItem/UnblendedCost" AS DOUBLE) AS BilledCost,
         CAST(COALESCE("lineItem/BlendedCost", "lineItem/UnblendedCost") AS DOUBLE) AS EffectiveCost,
-        CAST("lineItem/CurrencyCode" AS VARCHAR) AS BillingCurrency,
+        COALESCE(NULLIF(UPPER(TRIM(CAST("lineItem/CurrencyCode" AS VARCHAR))), ''), 'USD') AS BillingCurrency,
         COALESCE(NULLIF(TRIM(CAST("resourceTags/user:Environment" AS VARCHAR)), ''), 'unassigned') AS Environment,
         COALESCE(NULLIF(TRIM(CAST("resourceTags/user:Project" AS VARCHAR)), ''), 'unassigned') AS ProjectId,
         json_object(
@@ -326,6 +349,18 @@ def build_aws_focus_select_sql(source_table: str = "aws_cur_raw") -> str:
         )::VARCHAR AS Tags
     FROM {source_table}
     """
+
+
+def _build_azure_tag_sql_expr(tag_paths: tuple[str, ...]) -> str:
+    """Build a safe DuckDB SQL expression extracting tag aliases from JSON Tags."""
+    extracts = ", ".join(
+        f"NULLIF(TRIM(json_extract_string(\"Tags\", {sql_quote(path)})), '')"
+        for path in tag_paths
+    )
+    return (
+        'CASE WHEN "Tags" IS NOT NULL AND json_valid(CAST("Tags" AS VARCHAR)) '
+        f"THEN COALESCE({extracts}, 'unassigned') ELSE 'unassigned' END"
+    )
 
 
 def build_azure_focus_select_sql(source_table: str = "azure_billing_raw") -> str:
@@ -346,6 +381,10 @@ def build_azure_focus_select_sql(source_table: str = "azure_billing_raw") -> str
         UNIT_NORMALIZATION_MAP,
         default_expr='CAST("UnitOfMeasure" AS VARCHAR)',
         case_insensitive=True,
+    )
+    env_sql = _build_azure_tag_sql_expr(("$.env", "$.Environment", "$.environment"))
+    proj_sql = _build_azure_tag_sql_expr(
+        ("$.project", "$.Project", "$.project_id", "$.Application")
     )
 
     return f"""
@@ -372,9 +411,9 @@ def build_azure_focus_select_sql(source_table: str = "azure_billing_raw") -> str
         ({unit_sql}) AS ConsumedUnit,
         CAST("CostInBillingCurrency" AS DOUBLE) AS BilledCost,
         CAST("CostInBillingCurrency" AS DOUBLE) AS EffectiveCost,
-        CAST("BillingCurrency" AS VARCHAR) AS BillingCurrency,
-        COALESCE(json_extract_string("Tags", '$.env'), 'unassigned') AS Environment,
-        COALESCE(json_extract_string("Tags", '$.project'), 'unassigned') AS ProjectId,
+        COALESCE(NULLIF(UPPER(TRIM(CAST("BillingCurrency" AS VARCHAR))), ''), 'USD') AS BillingCurrency,
+        ({env_sql}) AS Environment,
+        ({proj_sql}) AS ProjectId,
         COALESCE(CAST("Tags" AS VARCHAR), '{{}}') AS Tags
     FROM {source_table}
     """

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from typing import Any, Literal, Sequence
 
 import numpy as np
@@ -307,6 +308,15 @@ def validate_numeric_columns(
     }
 
 
+def _hashable_cell(value: Any) -> Any:
+    """Convert unhashable container cells (dict, list, set) into deterministic hashable values."""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, sort_keys=True, default=str)
+    if isinstance(value, set):
+        return tuple(sorted(map(str, value)))
+    return value
+
+
 def find_duplicate_records(
     df: pd.DataFrame,
     subset: Sequence[str] | None = None,
@@ -317,7 +327,17 @@ def find_duplicate_records(
         return []
     if subset is not None and any(col not in df.columns for col in subset):
         return []
-    dup_mask = df.duplicated(subset=list(subset) if subset is not None else None, keep="first")
+    cols = list(subset) if subset is not None else None
+    try:
+        dup_mask = df.duplicated(subset=cols, keep="first")
+    except TypeError:
+        target_df = df[cols] if cols is not None else df
+        hashable_df = target_df.copy()
+        for idx in range(len(hashable_df.columns)):
+            col_series = hashable_df.iloc[:, idx]
+            if col_series.dtype == object:
+                hashable_df.iloc[:, idx] = col_series.map(_hashable_cell)
+        dup_mask = hashable_df.duplicated(keep="first")
     return df.index[dup_mask].tolist()
 
 

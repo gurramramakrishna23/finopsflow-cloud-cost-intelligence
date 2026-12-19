@@ -252,13 +252,24 @@ def normalize_region_name(region_id: str | None) -> str:
     return REGION_NAME_MAP.get(cleaned.lower(), cleaned)
 
 
+def normalize_currency_code(raw_currency: Any, default: str = "USD") -> str:
+    """Normalize currency codes to uppercase ISO strings with fallback for blanks."""
+    if raw_currency is None or pd.isna(raw_currency):
+        return default
+    cleaned = str(raw_currency).strip().upper()
+    return cleaned or default
+
+
 def normalize_charge_category(provider_name: str, raw_charge_type: str | None) -> str:
     """Normalize provider line item / pricing type to a FOCUS ChargeCategory."""
     raw = str(raw_charge_type or "").strip()
     if provider_name == "AWS":
         return AWS_CHARGE_CATEGORY_MAP.get(raw, "Usage")
-    if raw.lower() in {"tax", "credit", "purchase", "adjustment"}:
-        return raw.title()
+    lowered = raw.lower()
+    if lowered == "refund":
+        return "Credit"
+    if lowered in {"tax", "credit", "purchase", "adjustment"}:
+        return lowered.title()
     return "Usage"
 
 
@@ -318,12 +329,30 @@ def validate_focus_dataframe(df: pd.DataFrame) -> FocusValidationReport:
         if bool(df["ChargeId"].duplicated().any()):
             errors.append("FOCUS column 'ChargeId' contains duplicate identifiers.")
 
+        credit_or_adj_mask = df["ChargeCategory"].isin({"Credit", "Adjustment"})
         for cost_col in ("BilledCost", "EffectiveCost", "ConsumedQuantity"):
             numeric_vals = pd.to_numeric(df[cost_col], errors="coerce")
             if bool(numeric_vals.isna().any()):
                 errors.append(f"FOCUS numeric column '{cost_col}' contains non-numeric values.")
-            elif bool((numeric_vals < 0).any()):
-                errors.append(f"FOCUS column '{cost_col}' contains negative values.")
+            elif cost_col == "ConsumedQuantity":
+                if bool((numeric_vals < 0).any()):
+                    errors.append(f"FOCUS column '{cost_col}' contains negative values.")
+            else:
+                disallowed_neg = (numeric_vals < 0) & (~credit_or_adj_mask)
+                if bool(disallowed_neg.any()):
+                    errors.append(
+                        f"FOCUS column '{cost_col}' contains negative values outside Credit/Adjustment rows."
+                    )
+
+        negative_credit_mask = credit_or_adj_mask & (
+            (pd.to_numeric(df["BilledCost"], errors="coerce") < 0)
+            | (pd.to_numeric(df["EffectiveCost"], errors="coerce") < 0)
+        )
+        neg_credit_count = int(negative_credit_mask.sum())
+        if neg_credit_count > 0:
+            warnings.append(
+                f"{neg_credit_count} Credit/Adjustment row(s) contain negative cost offsets."
+            )
 
         invalid_charge_cats = set(df["ChargeCategory"].dropna().unique()) - set(FOCUS_CHARGE_CATEGORIES)
         if invalid_charge_cats:

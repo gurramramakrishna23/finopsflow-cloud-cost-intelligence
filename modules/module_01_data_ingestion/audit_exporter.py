@@ -145,7 +145,7 @@ def _summarize_provider_totals(
             "_cost": _to_clean_numeric(df[cost_col]) if cost_col and cost_col in df.columns else 0.0,
             "_usage": _to_clean_numeric(df[usage_col]) if usage_col and usage_col in df.columns else 0.0,
             "_currency": (
-                df[currency_col].fillna("UNKNOWN").astype(str).str.strip().replace("", "UNKNOWN")
+                df[currency_col].fillna("UNKNOWN").astype(str).str.strip().str.upper().replace("", "UNKNOWN")
                 if currency_col and currency_col in df.columns
                 else "UNKNOWN"
             ),
